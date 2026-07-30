@@ -38,7 +38,6 @@ class LLM:
         completion = await self.client.chat.completions.create(
             model=self.model,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": json.dumps(payload, default=str)}],
-            temperature=0,
             response_format={"type": "json_object"},
         )
         return completion.choices[0].message.content or "{}"
