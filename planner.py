@@ -9,16 +9,21 @@ from openai import AsyncOpenAI
 
 from utils import env, parse_json_object
 
-PLANNER_PROMPT = """You are a careful data-analysis planner. Answer only the latest user message.
-Use prior messages only as context. Given dataset schemas, create JSON only with keys:
+PLANNER_PROMPT = """You are a careful request classifier and data-analysis planner. Answer only the latest user message.
+Use prior messages only as context. Classify simple arithmetic (including percentages and square roots) and
+general-knowledge requests as direct. Use analysis only when the request actually requires one of the
+supplied datasets. If no dataset schemas are supplied, always choose direct. Create JSON only with keys:
 mode (direct or analysis), dataset (zero-based index), operations (array), response_shape.
 Each operation is one of select, filter, groupby, aggregate, sort, head, unique, correlation,
 pivot, merge, date_parse. Include only needed parameters: columns, column, by, agg, value,
 operator, n, ascending, left_on, right_on, other_dataset, index, values, format.
 Never invent a calculation. If no dataset is needed, choose direct."""
 
-ANSWER_PROMPT = """You answer the latest user message. Use the supplied computed results as the sole
-source for numerical claims. Return one JSON object only: {\"answer\": <value>}. The answer value
+ANSWER_PROMPT = """You answer the latest user message. When computed_results are supplied for a
+dataset-analysis request, use them as the sole source for claims derived from that dataset. When
+computed_results are null, answer the request directly: calculate simple arithmetic yourself and answer
+general-knowledge questions using your own knowledge. Do not claim that results are unavailable merely
+because computed_results are null. Return one JSON object only: {\"answer\": <value>}. The answer value
 may be a string, number, list, or object. Do not include log_url, markdown, or commentary."""
 
 
