@@ -14,6 +14,9 @@ from memory import ConversationMemory
 from telegram_handler import BotService
 from utils import env
 
+from fastapi.responses import FileResponse
+import os
+
 load_dotenv()
 telegram_app: Application | None = None
 
@@ -49,6 +52,15 @@ async def health() -> dict[str, str]:
     """Render health check."""
     return {"status": "ok"}
 
+@app.get("/run.jsonl")
+async def run_log():
+    if os.path.exists("run.jsonl"):
+        return FileResponse(
+            "run.jsonl",
+            media_type="application/json",
+            filename="run.jsonl",
+        )
+    return {"detail": "Log file not found"}
 
 @app.post("/telegram/webhook")
 async def telegram_webhook(request: Request, x_telegram_bot_api_secret_token: str | None = Header(default=None)) -> dict[str, bool]:
