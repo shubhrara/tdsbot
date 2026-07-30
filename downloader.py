@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 from dataclasses import dataclass
 from typing import Any
 
@@ -43,6 +44,17 @@ def _load_frame(raw: bytes, url: str, content_type: str) -> pd.DataFrame:
         return pd.read_excel(io.BytesIO(raw))
     text = _decode(raw)
     if lower_url.endswith(".json") or "json" in content_type:
+        parsed = json.loads(text)
+        is_tabular = False
+        if isinstance(parsed, dict):
+            if "columns" in parsed and "data" in parsed:
+                is_tabular = True
+            elif parsed and all(isinstance(v, dict) for v in parsed.values()):
+                is_tabular = True
+            elif parsed and all(isinstance(v, (list, tuple)) for v in parsed.values()) and len(set(len(v) for v in parsed.values())) == 1:
+                is_tabular = True
+        if isinstance(parsed, dict) and not is_tabular:
+            return pd.DataFrame([parsed])
         return pd.read_json(io.StringIO(text))
     if lower_url.endswith(".tsv") or "tab-separated" in content_type:
         return pd.read_csv(io.StringIO(text), sep="\t")
