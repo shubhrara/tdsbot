@@ -58,8 +58,16 @@ def _load_frame(raw: bytes, url: str, content_type: str) -> pd.DataFrame:
         return pd.read_json(io.StringIO(text))
     if lower_url.endswith(".tsv") or "tab-separated" in content_type:
         return pd.read_csv(io.StringIO(text), sep="\t")
-    # sep=None uses Python's dialect sniffer and supports CSV/text files.
-    return pd.read_csv(io.StringIO(text), sep=None, engine="python")
+    try:
+        return pd.read_csv(io.StringIO(text))
+    except Exception:
+        try:
+            return pd.read_csv(io.StringIO(text), sep=None, engine="python")
+        except Exception:
+            try:
+                return pd.read_csv(io.StringIO(text), sep=",")
+            except Exception:
+                raise
 
 
 def _decode(raw: bytes) -> str:

@@ -18,6 +18,23 @@ def describe_datasets(datasets: list[DownloadedDataset]) -> list[dict[str, Any]]
     return [{"index": index, "url": item.url, "rows": len(item.frame), "columns": list(item.frame.columns), "sample": json_safe(item.frame.head(3).to_dict("records"))} for index, item in enumerate(datasets)]
 
 
+def _normalize_operation(op: dict[str, Any]) -> dict[str, Any]:
+    allowed_ops = {
+        "select", "filter", "groupby", "aggregate", "sort",
+        "head", "unique", "pivot", "merge", "date_parse", "correlation"
+    }
+    for key in allowed_ops:
+        if key in op and isinstance(op[key], dict):
+            normalized = op[key].copy()
+            normalized["action"] = key
+            return normalized
+    normalized = op.copy()
+    action = normalized.get("action") or normalized.get("op") or normalized.get("operation")
+    if action:
+        normalized["action"] = action
+    return normalized
+
+
 def execute_plan(plan: dict[str, Any], datasets: list[DownloadedDataset]) -> tuple[Any, list[dict[str, Any]]]:
     """Execute only allow-listed dataframe transformations and return records."""
     if not datasets:
@@ -30,8 +47,9 @@ def execute_plan(plan: dict[str, Any], datasets: list[DownloadedDataset]) -> tup
     for operation in plan.get("operations", []):
         if not isinstance(operation, dict):
             raise ValueError("Invalid operation")
-        action = operation.get("action") or operation.get("op")
-        frame = _apply(frame, action, operation, datasets)
+        norm_op = _normalize_operation(operation)
+        action = norm_op.get("action")
+        frame = _apply(frame, action, norm_op, datasets)
         steps.append({"action": action, "rows": len(frame), "columns": list(frame.columns)})
     return json_safe(frame.head(1000).to_dict("records")), steps
 
