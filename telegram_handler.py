@@ -64,4 +64,8 @@ class BotService:
         if not text:
             return
         reply = await self.handle_text(update.effective_chat.id, text)
-        await update.effective_message.reply_text(json.dumps(reply, ensure_ascii=False, separators=(",", ":")))
+        
+        await update.effective_message.reply_text(
+            json.dumps(reply, ensure_ascii=False, separators=(",", ":")),
+            disable_web_page_preview=True,
+        )        
